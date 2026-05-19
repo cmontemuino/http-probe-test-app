@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/cmontemuino/http-probe-test-app/compare/v0.4.0...v0.5.0) (2026-05-19)
+
+
+### Features
+
+* add ROLLOUT_LABEL environment variable ([#24](https://github.com/cmontemuino/http-probe-test-app/issues/24)) ([4349716](https://github.com/cmontemuino/http-probe-test-app/commit/43497165b1c7bfbe7cfa3bd791d7fe8cac773b06))
+
 ## [0.4.0](https://github.com/cmontemuino/http-probe-test-app/compare/v0.3.0...v0.4.0) (2026-04-14)
 
 
