@@ -44,6 +44,7 @@ type Config struct {
 	FailLivenessAfterN  int
 	FailReadinessAfterN int
 	ReadyDelaySeconds   int
+	ShutdownDelaySec    int
 	ShutdownTimeoutSec  int
 }
 
@@ -61,6 +62,7 @@ func loadConfig() Config {
 		FailLivenessAfterN:  getEnvInt("FAIL_LIVENESS_AFTER_N_REQUESTS", 0),
 		FailReadinessAfterN: getEnvInt("FAIL_READINESS_AFTER_N_REQUESTS", 0),
 		ReadyDelaySeconds:   getEnvInt("READY_DELAY_SECONDS", 0),
+		ShutdownDelaySec:    getEnvInt("SHUTDOWN_DELAY_SECONDS", 0),
 		ShutdownTimeoutSec:  getEnvInt("SHUTDOWN_TIMEOUT_SECONDS", 5),
 	}
 }
@@ -316,6 +318,10 @@ func main() {
 	}()
 
 	sig := <-shutdown
+	if cfg.ShutdownDelaySec > 0 {
+		fmt.Printf("Received %v, delaying shutdown for %ds...\n", sig, cfg.ShutdownDelaySec)
+		time.Sleep(time.Duration(cfg.ShutdownDelaySec) * time.Second)
+	}
 	fmt.Printf("Received %v, starting graceful shutdown (timeout: %ds)...\n", sig, cfg.ShutdownTimeoutSec)
 
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(cfg.ShutdownTimeoutSec)*time.Second)
