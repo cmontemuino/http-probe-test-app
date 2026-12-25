@@ -62,7 +62,7 @@ curl -sSf http://localhost:8080/healthz
 
 ### Prerequisites
 
-- [Go](https://go.dev/dl/) 1.25+
+- [Go](https://go.dev/dl/) 1.27.5+
 - [govulncheck](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck) (for `make govulncheck`): `go install golang.org/x/vuln/cmd/govulncheck@latest`
 - [golangci-lint](https://golangci-lint.run/welcome/install/) (for `make lint`)
 - [Docker](https://docs.docker.com/get-docker/) (for `make docker-build`)
