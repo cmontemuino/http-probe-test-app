@@ -25,12 +25,13 @@ Examples:
 - Build: `make build`
 - Test (race): `make test`
 - Lint: `make lint`
+- Container build: `make docker-build` (pass `GO_IMAGE_OVERRIDE=<registry>/<image>:<tag>` when Docker Hub is blocked)
 
 ## Dependency Updates
 
 This project uses [Dependabot](https://docs.github.com/en/code-security/dependabot) as its only dependency updater (`.github/dependabot.yml`).
 
-- **Schedule**: Weekly version updates on Wednesday (`gomod` and `github-actions`)
+- **Schedule**: Weekly version updates on Wednesday (`gomod`, `github-actions`, and `docker`)
 - **Auto-merge**: Disabled; every update PR requires review before merge
 - **Vulnerability alerts and security updates**: Dependabot alerts are on in the Security tab; Dependabot opens a security-update PR when an alert has a fixed version, and maintainers triage alerts that have no fix
 

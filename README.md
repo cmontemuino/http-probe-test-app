@@ -84,6 +84,12 @@ docker build -t http-probe-test-app:local .
 docker run --rm -p 8080:8080 http-probe-test-app:local
 ```
 
+If your environment blocks Docker Hub (`registry-1.docker.io`), override the pinned Go builder image without editing `Dockerfile`:
+
+```bash
+make docker-build GO_IMAGE_OVERRIDE=<internal-registry>/golang:1.27.5
+```
+
 ## Kubernetes
 
 See `deploy/` for a minimal `Deployment` and `Service` you can apply to a cluster.
