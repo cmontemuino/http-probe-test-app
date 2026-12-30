@@ -1,5 +1,5 @@
 # Build stage
-ARG GO_IMAGE=golang:1.25.10-trixie
+ARG GO_IMAGE=golang:1.27.5-trixie
 FROM ${GO_IMAGE} AS builder
 
 WORKDIR /app
