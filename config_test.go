@@ -45,6 +45,32 @@ func TestShutdownTimeoutConfig(t *testing.T) {
 	})
 }
 
+func TestShutdownDelayConfig(t *testing.T) {
+	for _, tt := range []struct {
+		name  string
+		value string
+		want  int
+	}{
+		{name: "default value", want: 0},
+		{name: "custom value", value: "10", want: 10},
+		{name: "explicit zero", value: "0", want: 0},
+		{name: "invalid value", value: "not-an-int", want: 0},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv("SHUTDOWN_DELAY_SECONDS", tt.value)
+			if tt.value == "" {
+				if err := os.Unsetenv("SHUTDOWN_DELAY_SECONDS"); err != nil {
+					t.Fatal(err)
+				}
+			}
+			cfg := loadConfig()
+			if cfg.ShutdownDelaySec != tt.want {
+				t.Errorf("expected %d, got %d", tt.want, cfg.ShutdownDelaySec)
+			}
+		})
+	}
+}
+
 func TestGetEnvInt(t *testing.T) {
 	key := "TEST_ENV_INT"
 	fallback := 42
