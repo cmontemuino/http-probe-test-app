@@ -30,8 +30,7 @@ This project uses multiple layers of security scanning:
 - **CodeQL**: Static analysis for code-level vulnerabilities (weekly + on PR)
 - **Trivy**: Container image and filesystem vulnerability scanning (on PR + release)
 - **govulncheck**: Go-specific vulnerability database checks (CI + local)
-- **Renovate**: Automated dependency updates with vulnerability alerts
-- **Dependabot**: Additional security-focused dependency alerts
+- **Dependabot**: Automated dependency updates and vulnerability alerts
 - **SLSA Provenance**: Level 3 build provenance attestations for all released images
 - **SBOM**: Software Bill of Materials generated for every release (SPDX format)
 - **Sigstore**: Cryptographic signing of all attestations via GitHub OIDC

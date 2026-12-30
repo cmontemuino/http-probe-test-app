@@ -3,7 +3,6 @@
 [![CI](https://github.com/cmontemuino/http-probe-test-app/actions/workflows/ci.yml/badge.svg)](https://github.com/cmontemuino/http-probe-test-app/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/cmontemuino/http-probe-test-app/workflows/CodeQL/badge.svg)](https://github.com/cmontemuino/http-probe-test-app/actions/workflows/codeql.yml)
 [![Trivy](https://github.com/cmontemuino/http-probe-test-app/workflows/Trivy%20Container%20Scan/badge.svg)](https://github.com/cmontemuino/http-probe-test-app/security/code-scanning)
-[![Renovate](https://img.shields.io/badge/renovate-enabled-brightgreen.svg)](https://renovatebot.com)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/cmontemuino/http-probe-test-app/badge)](https://scorecard.dev/viewer/?uri=github.com/cmontemuino/http-probe-test-app)
 
 A small HTTP service to **exercise Kubernetes liveness/readiness probes** and related monitoring:
@@ -155,8 +154,7 @@ This project implements comprehensive security scanning:
 - **CodeQL**: Automated code security analysis
 - **Trivy**: Container vulnerability scanning
 - **govulncheck**: Go vulnerability database checks
-- **Renovate**: Automated dependency updates
-- **Dependabot**: Security-focused alerts
+- **Dependabot**: Automated dependency updates and security alerts
 
 Security findings are tracked in the [Security tab](https://github.com/cmontemuino/http-probe-test-app/security).
 
