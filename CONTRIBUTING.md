@@ -76,7 +76,7 @@ during the release workflow. See [SECURITY.md](SECURITY.md) for verification ins
 
 This project is monitored by [OpenSSF Scorecard](https://scorecard.dev/viewer/?uri=github.com/cmontemuino/http-probe-test-app),
 which evaluates security practices. When contributing, keep in mind:
-- Pin GitHub Actions to commit SHAs (Renovate handles this automatically)
+- Keep readable tags in workflow files and pin commits in `.github/workflows/actions.lock` (never edit `actions.lock` by hand; run `gh actions-lock` after you add or change a `uses:` line)
 - Use conventional commits
 - Keep dependencies up to date
 
