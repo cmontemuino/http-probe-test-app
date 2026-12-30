@@ -52,6 +52,18 @@ spec:
           value: "0"
         - name: READY_DELAY_SECONDS
           value: "0"
+        - name: CRASH_ON_BOOT
+          valueFrom:
+            configMapKeyRef:
+              name: http-probe-test-app
+              key: crash_on_boot
+              optional: true
+        - name: CRASH_DELAY_SECONDS
+          valueFrom:
+            configMapKeyRef:
+              name: http-probe-test-app
+              key: crash_delay_seconds
+              optional: true
         - name: POD_NAME
           valueFrom:
             fieldRef:

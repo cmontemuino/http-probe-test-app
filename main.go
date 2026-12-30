@@ -46,6 +46,8 @@ type Config struct {
 	ReadyDelaySeconds   int
 	ShutdownDelaySec    int
 	ShutdownTimeoutSec  int
+	CrashOnBoot         bool
+	CrashDelaySec       int
 }
 
 func loadConfig() Config {
@@ -64,6 +66,8 @@ func loadConfig() Config {
 		ReadyDelaySeconds:   getEnvInt("READY_DELAY_SECONDS", 0),
 		ShutdownDelaySec:    getEnvInt("SHUTDOWN_DELAY_SECONDS", 0),
 		ShutdownTimeoutSec:  getEnvInt("SHUTDOWN_TIMEOUT_SECONDS", 5),
+		CrashOnBoot:         getEnvBool("CRASH_ON_BOOT", false),
+		CrashDelaySec:       getEnvInt("CRASH_DELAY_SECONDS", 0),
 	}
 }
 
@@ -81,6 +85,31 @@ func getEnvInt(key string, fallback int) int {
 		}
 	}
 	return fallback
+}
+
+func getEnvBool(key string, fallback bool) bool {
+	if value, ok := os.LookupEnv(key); ok {
+		if b, err := strconv.ParseBool(value); err == nil {
+			return b
+		}
+	}
+	return fallback
+}
+
+func crashOnBoot(cfg Config, crash func()) {
+	if !cfg.CrashOnBoot {
+		return
+	}
+	if cfg.CrashDelaySec <= 0 {
+		crash()
+		return
+	}
+	fmt.Printf("CRASH_ON_BOOT is true: crashing in %ds\n", cfg.CrashDelaySec)
+	time.AfterFunc(time.Duration(cfg.CrashDelaySec)*time.Second, crash)
+}
+
+func simulatedCrash() {
+	panic("CRASH_ON_BOOT is true: simulating a crash")
 }
 
 var (
@@ -286,6 +315,7 @@ func main() {
 	instanceID = fmt.Sprintf("%d-%d", time.Now().UnixNano(), rand.Uint64())
 
 	cfg := loadConfig()
+	crashOnBoot(cfg, simulatedCrash)
 	registerMetrics(cfg.Prefix)
 
 	mux := http.NewServeMux()

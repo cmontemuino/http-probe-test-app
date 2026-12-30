@@ -38,6 +38,8 @@ artificial latency, configurable failure modes, and Prometheus metrics.
 | `READY_DELAY_SECONDS` | `0` | If >0, `/readyz` returns 503 until delay elapses after start. |
 | `SHUTDOWN_DELAY_SECONDS` | `0` | If >0, keeps serving for this many seconds after SIGTERM/SIGINT before starting graceful shutdown. Readiness is unchanged. |
 | `SHUTDOWN_TIMEOUT_SECONDS` | `5` | Graceful shutdown timeout on SIGTERM/SIGINT. |
+| `CRASH_ON_BOOT` | `false` | If true, the process panics after `CRASH_DELAY_SECONDS`. Unset or invalid values mean no crash. See [Simulating a crash at startup](#simulating-a-crash-at-startup). |
+| `CRASH_DELAY_SECONDS` | `0` | Seconds to run normally before the `CRASH_ON_BOOT` panic. `0` panics before the HTTP server starts. Ignored unless `CRASH_ON_BOOT` is true. |
 
 ## Graceful Shutdown
 
@@ -52,6 +54,48 @@ This follows the Kubernetes pod termination lifecycle: kubelet sends SIGTERM, th
 and kubelet sends SIGKILL after `terminationGracePeriodSeconds` (default 30s) if the process
 is still running. Set `terminationGracePeriodSeconds` higher than the combined shutdown delay
 and timeout, allowing time for any preStop hook as well.
+
+## Simulating a crash at startup
+
+Set `CRASH_ON_BOOT=true` to make the process panic and the container exits with code 2.
+
+`CRASH_DELAY_SECONDS` controls when the panic happens:
+
+- `0` (default): right after the configuration is loaded, before the HTTP server starts.
+  The pod never becomes ready.
+- `N` greater than 0: `N` seconds after start. Until then the app serves requests and
+  passes its probes.
+
+To make pods crash source both variables from a `ConfigMap`:
+
+```yaml
+env:
+- name: CRASH_ON_BOOT
+  valueFrom:
+    configMapKeyRef:
+      name: http-probe-test-app
+      key: crash_on_boot
+      optional: true
+- name: CRASH_DELAY_SECONDS
+  valueFrom:
+    configMapKeyRef:
+      name: http-probe-test-app
+      key: crash_delay_seconds
+      optional: true
+```
+
+The values are resolved when a container starts, so changing the ConfigMap does not affect
+running containers. To run a test follow below steps:
+
+1. Set `crash_on_boot: "true"` in the ConfigMap, and optionally `crash_delay_seconds`.
+   The values must be quoted strings.
+2. Restart the workload. Every container that starts from now on panics.
+3. Set `crash_on_boot` back to `"false"` to recover. A crashing container reads the
+   values again on its next restart attempt. Delete the pods to recover sooner.
+
+While `crash_on_boot` is true, every new container crashes, including those started by a
+scale-up or a node drain. With `optional: true`, a missing ConfigMap or key leaves the
+variable unset, which means no crash.
 
 ## Quick start (container)
 
@@ -92,7 +136,7 @@ make docker-build GO_IMAGE_OVERRIDE=<internal-registry>/golang:1.27.5
 
 ## Kubernetes
 
-See `deploy/` for a minimal `Deployment` and `Service` you can apply to a cluster.
+See `deploy/` for a minimal `Deployment`, `ConfigMap`, and `Service` you can apply to a cluster.
 
 ## Supply Chain Security
 
