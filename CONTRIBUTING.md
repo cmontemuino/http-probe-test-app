@@ -28,26 +28,17 @@ Examples:
 
 ## Dependency Updates
 
-This project uses [Renovate](https://github.com/renovatebot/renovate) to automatically update dependencies.
+This project uses [Dependabot](https://docs.github.com/en/code-security/dependabot) as its only dependency updater (`.github/dependabot.yml`).
 
-- **Schedule**: Weekly on Tuesday mornings (UTC)
-- **Grouping**: Related updates are combined into single PRs
-- **Auto-merge**: Minor/patch updates auto-merge when CI passes
-- **Manual review**: Major updates and base image changes require review
+- **Schedule**: Weekly version updates on Wednesday (`gomod` and `github-actions`)
+- **Auto-merge**: Disabled; every update PR requires review before merge
+- **Vulnerability alerts and security updates**: Dependabot alerts are on in the Security tab; Dependabot opens a security-update PR when an alert has a fixed version, and maintainers triage alerts that have no fix
 
-### Reviewing Renovate PRs
+### Reviewing Dependabot PRs
 
-1. **Check the changelog**: Renovate includes release notes in PR descriptions
-2. **Verify CI passes**: All tests must pass before merge
-3. **Major updates**: Review breaking changes, run local tests if needed
-4. **Docker base image**: Test image builds locally before merging
-
-### Security Alerts
-
-Renovate creates immediate PRs for security vulnerabilities. These are:
-- Labeled with `security`
-- Auto-merged if CI passes
-- Prioritized over regular updates
+1. **Check the changelog**: Review the release notes linked in the PR description.
+2. **Verify CI passes**: Confirm all checks pass before merge.
+3. **Major updates**: Review breaking changes and run local tests if needed.
 
 ## Security
 
@@ -68,8 +59,9 @@ trivy image --severity CRITICAL,HIGH test:local
 
 All PRs are automatically scanned for:
 1. **Code vulnerabilities** (CodeQL)
-2. **Container vulnerabilities** (Trivy)
-3. **Dependency vulnerabilities** (Renovate + Dependabot)
+2. **Container and repository vulnerabilities** (Trivy)
+
+Dependabot vulnerability alerts track dependency advisories in the Security tab; Dependabot opens a security-update PR when an alert has a fixed version, and maintainers triage alerts that have no fix.
 
 If security issues are detected:
 - **CRITICAL/HIGH**: CI fails, must be fixed before merge
