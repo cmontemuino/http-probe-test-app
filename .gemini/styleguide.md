@@ -21,7 +21,7 @@
 ## GitHub Actions Workflows
 
 - Pin runners to `ubuntu-24.04` (not `ubuntu-latest`).
-- Pin actions to major version tags (e.g., `@v6`, `@v4`), not SHAs -- Renovate handles updates.
+- Keep readable version tags in workflow files; `.github/workflows/actions.lock` pins the commits. Never edit `actions.lock` by hand; run `gh actions-lock` after you add or change a `uses:` line.
 - Use least-privilege permissions: per-job `permissions` blocks, never workflow-level write access.
 - Schedule cron jobs staggered across the week (Tue/Wed/Sat pattern).
 
