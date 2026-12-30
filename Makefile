@@ -38,7 +38,8 @@ GO_GOSUMDB ?= sum.golang.org
 GO_BIN ?= $(if $(GOROOT),$(GOROOT)/bin/go,go)
 GO ?= env GOWORK=$(GOWORK) GOPROXY=$(GO_GOPROXY) GOSUMDB=$(GO_GOSUMDB) $(GO_BIN)
 
-GO_IMAGE ?= golang:1.27.5-trixie
+GO_IMAGE_OVERRIDE ?=
+DOCKER_BUILDER_REF = $(or $(shell awk '$$1=="FROM" {i=2; while ($$i ~ /^--/) i++; if (tolower($$(i+1))=="as" && $$(i+2)=="builder") {print $$i; exit}}' Dockerfile),$(error Could not find FROM ... AS builder in Dockerfile))
 
 REPORT_LINT ?= $(OUT_DIR)/report-lint.json
 REPORT_VULN ?= $(OUT_DIR)/report-vuln.text
@@ -99,7 +100,7 @@ static-analysis: govulncheck lint ## Run govulncheck + lint
 
 docker-build: ## Build Docker image
 	docker build \
-		--build-arg GO_IMAGE=$(GO_IMAGE) \
+		$(if $(GO_IMAGE_OVERRIDE),--build-context "$(DOCKER_BUILDER_REF)=docker-image://$(GO_IMAGE_OVERRIDE)") \
 		--build-arg VERSION=$(VERSION) \
 		--build-arg GIT_COMMIT=$(GIT_COMMIT) \
 		-t $(APP_NAME):$(VERSION) .
