@@ -328,4 +328,47 @@ func FuzzHandlers(f *testing.F) {
 	})
 }
 
+func TestCrashOnBoot(t *testing.T) {
+	t.Run("does nothing when disabled", func(t *testing.T) {
+		var crashed atomic.Bool
+		crashOnBoot(Config{CrashDelaySec: 1}, func() { crashed.Store(true) })
+		time.Sleep(1200 * time.Millisecond)
+		if crashed.Load() {
+			t.Error("crashed although CrashOnBoot is false")
+		}
+	})
 
+	t.Run("crashes immediately without a delay", func(t *testing.T) {
+		crashed := false
+		crashOnBoot(Config{CrashOnBoot: true}, func() { crashed = true })
+		if !crashed {
+			t.Error("expected an immediate crash when CrashOnBoot is true")
+		}
+	})
+
+	t.Run("crashes after the delay", func(t *testing.T) {
+		crashed := make(chan struct{})
+		crashOnBoot(Config{CrashOnBoot: true, CrashDelaySec: 1}, func() { close(crashed) })
+
+		select {
+		case <-crashed:
+			t.Fatal("crashed before the delay elapsed")
+		case <-time.After(500 * time.Millisecond):
+		}
+
+		select {
+		case <-crashed:
+		case <-time.After(2 * time.Second):
+			t.Fatal("did not crash after the delay elapsed")
+		}
+	})
+}
+
+func TestSimulatedCrashPanics(t *testing.T) {
+	defer func() {
+		if recover() == nil {
+			t.Error("expected simulatedCrash to panic")
+		}
+	}()
+	simulatedCrash()
+}

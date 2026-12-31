@@ -73,6 +73,51 @@ func TestShutdownDelayConfig(t *testing.T) {
 	}
 }
 
+func TestCrashOnBootConfig(t *testing.T) {
+	for _, tt := range []struct {
+		name  string
+		value string
+		want  bool
+	}{
+		{name: "default value", want: false},
+		{name: "true", value: "true", want: true},
+		{name: "numeric true", value: "1", want: true},
+		{name: "false", value: "false", want: false},
+		{name: "invalid value", value: "not-a-bool", want: false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv("CRASH_ON_BOOT", tt.value)
+			if tt.value == "" {
+				if err := os.Unsetenv("CRASH_ON_BOOT"); err != nil {
+					t.Fatal(err)
+				}
+			}
+			cfg := loadConfig()
+			if cfg.CrashOnBoot != tt.want {
+				t.Errorf("expected %v, got %v", tt.want, cfg.CrashOnBoot)
+			}
+		})
+	}
+}
+
+func TestCrashDelayConfig(t *testing.T) {
+	t.Run("default value", func(t *testing.T) {
+		_ = os.Unsetenv("CRASH_DELAY_SECONDS")
+		cfg := loadConfig()
+		if cfg.CrashDelaySec != 0 {
+			t.Errorf("expected default 0, got %d", cfg.CrashDelaySec)
+		}
+	})
+
+	t.Run("custom value", func(t *testing.T) {
+		t.Setenv("CRASH_DELAY_SECONDS", "60")
+		cfg := loadConfig()
+		if cfg.CrashDelaySec != 60 {
+			t.Errorf("expected 60, got %d", cfg.CrashDelaySec)
+		}
+	})
+}
+
 func TestGetEnvInt(t *testing.T) {
 	key := "TEST_ENV_INT"
 	fallback := 42

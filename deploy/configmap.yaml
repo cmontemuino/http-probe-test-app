@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: http-probe-test-app
+  labels:
+    app: http-probe-test-app
+data:
+  crash_on_boot: "false"
+  crash_delay_seconds: "0"
