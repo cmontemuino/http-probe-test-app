@@ -101,10 +101,12 @@ Older releases such as `v0.5.0` pass these commands even though they predate the
 
 ### What the release process adds
 
-Starting with the first release built after the `verify-ref` guard and the `release-tags` ruleset (planned: `v0.6.0`), two process controls apply:
+Starting with the first release built after the `verify-ref` guard and the `release-tags` ruleset (planned: `v0.6.1`), two process controls apply:
 
 1. Only the repository owner can create, move, or delete `v*` tags.
 2. `.github/workflows/release.yml` runs only on a tag push, and its `verify-ref` job verifies that the pushed tag matches `vX.Y.Z` and resolves to the event commit on `main` before publishing.
+
+`v0.6.0` exists only as a GHCR image built before the guard from `f21c6699`; it has no Git tag or GitHub release and is not covered by the process controls.
 
 These are release process controls, not cryptographic properties of the attestation.
 If you need evidence that a release ran the guard, open the workflow run linked from the provenance and confirm that `verify-ref` passed.
