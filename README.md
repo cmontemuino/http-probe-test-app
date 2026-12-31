@@ -100,7 +100,7 @@ Every released container image includes cryptographically signed attestations:
 
 | Attestation | Format | Purpose |
 |-------------|--------|---------|
-| **SLSA Build Provenance** | [in-toto v1](https://in-toto.io/) | Proves the image was built by this repository's CI |
+| **SLSA Build Provenance** | [SLSA v1](https://slsa.dev/) ([in-toto v1](https://in-toto.io/)) | Signed provenance from `.github/workflows/release.yml` |
 | **SBOM** | [SPDX 2.3](https://spdx.dev/) (JSON) | Lists all packages in the image |
 
 Attestations are signed with [Sigstore](https://www.sigstore.dev/) via GitHub's OIDC provider (no manual keys).
@@ -108,43 +108,12 @@ They are stored both in GHCR (as OCI artifacts) and via the [GitHub Attestations
 
 ### Verify an image
 
-```bash
-gh attestation verify oci://ghcr.io/cmontemuino/http-probe-test-app:v0.3.0 \
-  --owner cmontemuino
-```
-
-Expected output:
-```
-Loaded digest sha256:... for oci://ghcr.io/cmontemuino/http-probe-test-app:v0.3.0
-Loaded 2 attestations from ghcr.io/cmontemuino/http-probe-test-app
-✓ Verification succeeded!
-```
-
-### Download attestations
-
-```bash
-# Build provenance
-gh attestation download oci://ghcr.io/cmontemuino/http-probe-test-app:v0.3.0 \
-  --owner cmontemuino \
-  --predicate-type https://slsa.dev/provenance/v1
-
-# SBOM
-gh attestation download oci://ghcr.io/cmontemuino/http-probe-test-app:v0.3.0 \
-  --owner cmontemuino \
-  --predicate-type https://spdx.dev/Document
-```
+See [SECURITY.md](SECURITY.md#verifying-images) for the `gh attestation verify` and `gh attestation download` commands for SLSA v1 build provenance and the SPDX 2.3 SBOM attestation, and for what the attestation check proves versus what the release process adds.
 
 ### Inspect attestations online
 
 - [GitHub Attestations](https://github.com/cmontemuino/http-probe-test-app/attestations)
 - [Sigstore Transparency Log](https://search.sigstore.dev/)
-
-### SLSA Level
-
-This project achieves [SLSA Level 3](https://slsa.dev/spec/v1.0/levels) for container images:
-- **Level 1**: Documented build process (Dockerfile, CI/CD)
-- **Level 2**: Tamper-resistant build (GitHub Actions)
-- **Level 3**: Hardened build platform (GitHub-hosted runners, non-forgeable provenance)
 
 ### Policy enforcement
 
