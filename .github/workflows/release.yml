@@ -4,29 +4,56 @@ on:
   push:
     tags:
       - "v*"
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: 'Tag to build and release (e.g., v0.1.0)'
-        required: true
-        type: string
 
 permissions:
   contents: read
 
 jobs:
+  verify-ref:
+    name: Verify Release Ref
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.verify.outputs.tag }}
+      sha: ${{ steps.verify.outputs.sha }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Verify release tag on main
+        id: verify
+        shell: bash
+        env:
+          GITHUB_REF_FULL: ${{ github.ref }}
+          TAG: ${{ github.ref_name }}
+          EVENT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REF_FULL}" != refs/tags/* ]]; then
+            echo "ERROR: ref is not a tag: ${GITHUB_REF_FULL}" >&2
+            exit 1
+          fi
+          bash hack/verify-release-ref.sh "${TAG}" "${EVENT_SHA}" >> "${GITHUB_OUTPUT}"
+
   build-and-push:
     runs-on: ubuntu-24.04
+    needs: verify-ref
     permissions:
       contents: read
       packages: write
       id-token: write
       attestations: write
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
 
     steps:
       - uses: actions/checkout@v7.0.1
         with:
-          ref: ${{ inputs.tag || github.ref }}
+          ref: ${{ needs.verify-ref.outputs.sha }}
 
       - uses: docker/setup-qemu-action@v4.4.0
       - uses: docker/setup-buildx-action@v4.4.1
@@ -40,23 +67,33 @@ jobs:
       - name: Compute image tags
         id: tags
         shell: bash
+        env:
+          TAG: ${{ needs.verify-ref.outputs.tag }}
         run: |
           set -euo pipefail
-          tag="${{ inputs.tag || github.ref_name }}"
-          version="${tag#v}"
-          major="$(echo "$version" | cut -d. -f1)"
-          minor="$(echo "$version" | cut -d. -f2)"
+          version="${TAG#v}"
+          major="$(printf '%s\n' "${version}" | cut -d. -f1)"
+          minor="$(printf '%s\n' "${version}" | cut -d. -f2)"
 
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "major=v${major}" >> "$GITHUB_OUTPUT"
-          echo "major_minor=v${major}.${minor}" >> "$GITHUB_OUTPUT"
+          {
+            echo "tag=${TAG}"
+            echo "major=v${major}"
+            echo "major_minor=v${major}.${minor}"
+          } >> "${GITHUB_OUTPUT}"
 
       - name: Compute build args
         id: buildargs
         shell: bash
+        env:
+          VERIFIED_SHA: ${{ needs.verify-ref.outputs.sha }}
         run: |
           set -euo pipefail
-          echo "git_commit=$(git rev-parse --short=8 HEAD)" >> "$GITHUB_OUTPUT"
+          head_sha="$(git rev-parse HEAD)"
+          if [[ "${head_sha}" != "${VERIFIED_SHA}" ]]; then
+            echo "ERROR: checked-out HEAD (${head_sha}) does not match verified SHA (${VERIFIED_SHA})" >&2
+            exit 1
+          fi
+          echo "git_commit=${VERIFIED_SHA:0:8}" >> "${GITHUB_OUTPUT}"
 
       - name: Build and push image
         id: push
@@ -88,7 +125,7 @@ jobs:
       - name: Generate SBOM
         uses: anchore/sbom-action@v0.24.4
         with:
-          image: ghcr.io/cmontemuino/http-probe-test-app:${{ steps.tags.outputs.tag }}
+          image: ghcr.io/cmontemuino/http-probe-test-app@${{ steps.push.outputs.digest }}
           format: spdx-json
           output-file: sbom.spdx.json
           # The SBOM file is needed for attestation only (not as a release asset)
@@ -105,7 +142,7 @@ jobs:
   trivy-release:
     name: Scan Released Image
     runs-on: ubuntu-24.04
-    needs: build-and-push
+    needs: [verify-ref, build-and-push]
     permissions:
       contents: read
       packages: read
@@ -115,7 +152,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7.0.1
         with:
-          ref: ${{ inputs.tag || github.ref }}
+          ref: ${{ needs.verify-ref.outputs.sha }}
 
       - name: Log in to GHCR
         uses: docker/login-action@v4.8.0
@@ -124,16 +161,10 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Extract tag version
-        id: version
-        shell: bash
-        run: |
-          echo "tag=${{ inputs.tag || github.ref_name }}" >> "$GITHUB_OUTPUT"
-
       - name: Scan published image with Trivy
         uses: aquasecurity/trivy-action@v0.36.0
         with:
-          image-ref: ghcr.io/cmontemuino/http-probe-test-app:${{ steps.version.outputs.tag }}
+          image-ref: ghcr.io/cmontemuino/http-probe-test-app@${{ needs.build-and-push.outputs.digest }}
           format: 'sarif'
           output: 'trivy-release-results.sarif'
           severity: 'CRITICAL,HIGH'
@@ -148,7 +179,7 @@ jobs:
       - name: Fail if critical vulnerabilities found
         uses: aquasecurity/trivy-action@v0.36.0
         with:
-          image-ref: ghcr.io/cmontemuino/http-probe-test-app:${{ steps.version.outputs.tag }}
+          image-ref: ghcr.io/cmontemuino/http-probe-test-app@${{ needs.build-and-push.outputs.digest }}
           format: 'table'
           severity: 'CRITICAL'
           exit-code: '1'
