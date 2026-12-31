@@ -32,6 +32,16 @@ jobs:
           cache: true
       - run: go test -race ./...
 
+  fuzz:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - run: make fuzz FUZZTIME=30s
+
   build:
     runs-on: ubuntu-24.04
     steps:

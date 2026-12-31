@@ -7,10 +7,19 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 )
+
+var registerTestMetricsOnce sync.Once
+
+func ensureTestMetrics() {
+	registerTestMetricsOnce.Do(func() {
+		registerMetrics("test")
+	})
+}
 
 func resetGlobalState() {
 	readyMu.Lock()
@@ -174,7 +183,7 @@ func TestInfoHandler(t *testing.T) {
 
 func TestRootHandler(t *testing.T) {
 	resetGlobalState()
-	registerMetrics("test")
+	ensureTestMetrics()
 	cfg := Config{PodName: "test-pod"}
 	handler := rootHandler(cfg)
 
@@ -207,7 +216,7 @@ func TestLoadConfig(t *testing.T) {
 
 func TestGracefulShutdown(t *testing.T) {
 	resetGlobalState()
-	registerMetrics("shutdown_test")
+	ensureTestMetrics()
 	cfg := Config{Port: 0, ShutdownTimeoutSec: 2}
 
 	mux := http.NewServeMux()
@@ -251,6 +260,72 @@ func TestGracefulShutdown(t *testing.T) {
 	if err == nil {
 		t.Error("expected connection error after shutdown")
 	}
+}
+
+func FuzzHandlers(f *testing.F) {
+	f.Add(http.MethodGet, "/", "")
+	f.Add(http.MethodGet, "/healthz", "")
+	f.Add(http.MethodGet, "/healthz", "fail=1")
+	f.Add(http.MethodGet, "/healthz", "fail=0&other=value")
+	f.Add(http.MethodGet, "/readyz", "")
+	f.Add(http.MethodPost, "/toggle-ready", "")
+	f.Add(http.MethodGet, "/toggle-ready", "")
+	f.Add(http.MethodGet, "/info", "")
+	f.Add(http.MethodDelete, "/unknown", "a=%ZZ&fail=1")
+
+	cfg := Config{
+		PodName:      "fuzz-pod",
+		Namespace:    "fuzz-ns",
+		NodeName:     "fuzz-node",
+		ClusterLabel: "fuzz-cluster",
+		RolloutLabel: "v1",
+	}
+
+	root := rootHandler(cfg)
+	healthz := healthzHandler(cfg)
+	readyz := readyzHandler(cfg)
+	toggleReady := toggleReadyHandler()
+	info := infoHandler(cfg)
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("/", root)
+	mux.HandleFunc("/healthz", healthz)
+	mux.HandleFunc("/readyz", readyz)
+	mux.HandleFunc("/toggle-ready", toggleReady)
+	mux.HandleFunc("/info", info)
+
+	handlers := []struct {
+		name string
+		h    http.Handler
+	}{
+		{name: "mux", h: mux},
+		{name: "root", h: root},
+		{name: "healthz", h: healthz},
+		{name: "readyz", h: readyz},
+		{name: "toggle-ready", h: toggleReady},
+		{name: "info", h: info},
+	}
+
+	f.Fuzz(func(t *testing.T, method, path, rawQuery string) {
+		ensureTestMetrics()
+
+		for _, tc := range handlers {
+			resetGlobalState()
+
+			req := httptest.NewRequest(http.MethodGet, "/", nil)
+			req.Method = method
+			req.URL.Path = path
+			req.URL.RawQuery = rawQuery
+
+			rr := httptest.NewRecorder()
+			tc.h.ServeHTTP(rr, req)
+
+			if rr.Code < 100 || rr.Code > 599 {
+				t.Errorf("%s returned invalid status code %d for method=%q path=%q query=%q",
+					tc.name, rr.Code, method, path, rawQuery)
+			}
+		}
+	})
 }
 
 
