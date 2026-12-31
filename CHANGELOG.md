@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.6.1](https://github.com/cmontemuino/http-probe-test-app/compare/v0.5.0...v0.6.1) (2026-12-31)
+
+
+### Features
+
+* add `SHUTDOWN_DELAY_SECONDS` (default `0`); keep serving without changing readiness during the delay, then start the drain timeout ([#32](https://github.com/cmontemuino/http-probe-test-app/issues/32)) ([f21c669](https://github.com/cmontemuino/http-probe-test-app/commit/f21c669937a1d37923cf810af1341cbd59fdcd14))
+
+
+### Continuous Integration
+
+* check out the event commit in release jobs ([#46](https://github.com/cmontemuino/http-probe-test-app/issues/46)) ([0e33d55](https://github.com/cmontemuino/http-probe-test-app/commit/0e33d556b2fa62a5a1f571f37874b5650ba9ce7a))
+
 ## [0.5.0](https://github.com/cmontemuino/http-probe-test-app/compare/v0.4.0...v0.5.0) (2026-05-19)
 
 
