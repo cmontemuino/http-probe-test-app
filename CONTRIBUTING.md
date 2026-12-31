@@ -24,6 +24,7 @@ Examples:
 
 - Build: `make build`
 - Test (race): `make test`
+- Fuzz: `make fuzz` (override duration with `FUZZTIME=30s`)
 - Lint: `make lint`
 - Container build: `make docker-build` (pass `GO_IMAGE_OVERRIDE=<registry>/<image>:<tag>` when Docker Hub is blocked)
 

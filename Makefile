@@ -51,6 +51,8 @@ LINT_FLAGS ?= --output.checkstyle.path=$(REPORT_LINT) --output.text.path=stdout 
 
 GOVULNCHECK_FLAGS ?= -show verbose
 
+FUZZTIME ?= 30s
+
 # Default target
 .DEFAULT_GOAL := help
 
@@ -93,6 +95,11 @@ test: ## Test the code (using the Go race detector)
 	@$(GO) clean -testcache  # The test cache (-testcache) stores previous test results based on build flags and env vars
 	env CGO_ENABLED=1 $(GO) test -race ./...
 
+fuzz: ## Run Go fuzz targets (override duration with FUZZTIME=30s)
+	$(info ---------------------------------------------)
+	$(GO) test -run '^$$' -fuzz '^FuzzGetEnvInt$$' -fuzztime $(FUZZTIME) ./...
+	$(GO) test -run '^$$' -fuzz '^FuzzHandlers$$' -fuzztime $(FUZZTIME) ./...
+
 govulncheck: $(OUT_DIR) ## Check for vulnerabilities
 	$(TOOL_ENV) govulncheck $(GOVULNCHECK_FLAGS) ./... | tee $(REPORT_VULN)
 
@@ -114,4 +121,4 @@ clean: ## Clean build artifacts
 	$(GO) clean ./...
 	rm -rf $(OUT_DIR)
 
-.PHONY: help build build-linux-amd fmt vet tidy lint test govulncheck static-analysis docker-build docker-run clean
+.PHONY: help build build-linux-amd fmt vet tidy lint test fuzz govulncheck static-analysis docker-build docker-run clean

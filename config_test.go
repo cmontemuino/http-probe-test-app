@@ -2,6 +2,8 @@ package main
 
 import (
 	"os"
+	"strconv"
+	"strings"
 	"testing"
 )
 
@@ -97,6 +99,30 @@ func TestGetEnvInt(t *testing.T) {
 		val := getEnvInt(key, fallback)
 		if val != fallback {
 			t.Errorf("got %v, want %v", val, fallback)
+		}
+	})
+}
+
+func FuzzGetEnvInt(f *testing.F) {
+	for _, seed := range []string{"", "0", "-1", "10", " 5", "9999999999999999999", "abc"} {
+		f.Add(seed, 42)
+	}
+
+	f.Fuzz(func(t *testing.T, raw string, fallback int) {
+		if strings.IndexByte(raw, 0) >= 0 {
+			t.Skip("environment values cannot contain NUL")
+		}
+
+		const key = "FUZZ_TEST_ENV_INT"
+		t.Setenv(key, raw)
+
+		got := getEnvInt(key, fallback)
+		want, err := strconv.Atoi(raw)
+		if err != nil {
+			want = fallback
+		}
+		if got != want {
+			t.Errorf("getEnvInt(%q, %d) = %d, want %d", raw, fallback, got, want)
 		}
 	})
 }
